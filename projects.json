@@ -271,6 +271,16 @@
         "place": "Montrouge",
         "start": "Janvier 2019",
         "end": "Février 2019"
+      },
+      {
+        "role": "Développeur",
+        "org": "DAYVOLY",
+        "place": "Roinville",
+        "start": "Juin 2018",
+        "end": "Juin 2018",
+        "description": [
+          "Rédaction de scripts de modification d'images"
+        ]
       }
     ],
     "education": [
