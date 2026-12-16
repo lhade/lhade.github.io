@@ -1,7 +1,10 @@
 {
   "profile": {
     "name": "Killian",
-    "tagline": "Projets, expériences et travaux en cours.",
+    "tagline": {
+      "fr": "Projets, expériences et travaux en cours.",
+      "en": "ENGLISH WIP"
+    },
     "bio": "Développeur vivant à Lyon",
     "links": [
       {
@@ -29,7 +32,10 @@
         "platforms": "PC",
         "mode": "Solo",
         "role": "Porgrammation de certaines mécaniques, Game design, Shaders, Particules, Certains arts",
-        "team": "Binôme",
+        "team": {
+          "fr": "Binôme",
+          "en": "Duo"
+        },
         "mechanics": [
           "Jeu de combat",
           "Rythme musical pour dicter le tempo du combat"
