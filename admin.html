@@ -30,7 +30,7 @@ details .hint{margin:.75rem 0}
 .side li button:hover, .side>button:not(.add):hover{background:var(--surface)}
 .side [aria-current="true"]{background:var(--surface);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
 
-#editor{display:grid;gap:1rem}
+#editor{display:grid;gap:1rem}.bi{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}.bi label{min-width:0}.bi b{font-size:.78rem;color:var(--accent);font-weight:600}@media(max-width:760px){.bi{grid-template-columns:1fr}}
 #editor h2{margin:0;font-family:var(--display);font-size:1.2rem;font-weight:600;letter-spacing:-.02em}
 label{display:grid;gap:.3rem;font-size:.92rem;color:var(--muted)}
 input,textarea,select{font:inherit;font-family:var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:.55rem .7rem;width:100%}
@@ -127,6 +127,8 @@ let data = { profile: { name: "", tagline: "", bio: "", links: [] }, projects: [
 let view = "profile", dirty = false;
 const TYPES = (window.SCHEMA || {}).types || {};
 const RESERVED = new Set(["profile", "cv"]);
+const localized = v => v && typeof v === "object" && !Array.isArray(v) ? v : { fr: v ?? "", en: "" };
+function bi(label, attr, value, area=false, rows=4, placeholder="") { const v=localized(value); const tag=area?"textarea":"input"; const make=(l,lang)=>`<label><b>${l}</b>${area?`<textarea ${attr} data-lang="${lang}" rows="${rows}" placeholder="${esc(placeholder)}">${esc(v[lang])}</textarea>`:`<input ${attr} data-lang="${lang}" value="${esc(v[lang])}" placeholder="${esc(placeholder)}">`}</label>`; return `<div class="bi">${make("FR", "fr")}${make("EN", "en")}</div>`; }
 const pending = {};          // images ajoutées localement : chemin -> { b64, url, done }
 const toDelete = new Set();  // images à supprimer du dépôt à la publication
 
@@ -185,7 +187,7 @@ function renderSide() {
   $("#goprofile").setAttribute("aria-current", view === "profile");
   $("#gocv").setAttribute("aria-current", view === "cv");
   $("#plist").innerHTML = data.projects.map(p =>
-    `<li><button data-view="${esc(p.id)}" aria-current="${view === p.id}">${esc(p.title || p.id)}</button></li>`).join("");
+    `<li><button data-view="${esc(p.id)}" aria-current="${view === p.id}">${esc((localized(p.title).fr || localized(p.title).en) || p.id)}</button></li>`).join("");
 }
 
 function renderEditor() {
@@ -195,9 +197,9 @@ function renderEditor() {
     const p = data.profile;
     ed.innerHTML = `
       <h2>Profil</h2>
-      <label>Nom<input data-f="name" value="${esc(p.name)}"></label>
-      <label>Accroche<input data-f="tagline" value="${esc(p.tagline)}"></label>
-      <label>Présentation<textarea data-f="bio" rows="7">${esc(p.bio)}</textarea></label>
+      ${bi("Nom", 'data-f="name"', p.name)}
+      ${bi("Accroche", 'data-f="tagline"', p.tagline)}
+      ${bi("Présentation", 'data-f="bio"', p.bio, true, 7)}
       <label>Liens (un par ligne, sous la forme Libellé | https://…)
         <textarea data-f="links" rows="4">${esc((p.links || []).map(l => l.label + " | " + l.url).join("\n"))}</textarea></label>`;
     return;
@@ -205,13 +207,13 @@ function renderEditor() {
   const p = cur();
   if (!p) { ed.innerHTML = '<p class="hint">Choisissez une section dans la liste.</p>'; return; }
   ed.innerHTML = `
-    <h2>${esc(p.title || "Projet")}</h2>
+    <h2>${esc(localized(p.title).fr || localized(p.title).en || "Projet")}</h2>
     <div class="grid2">
-      <label>Titre<input data-f="title" value="${esc(p.title)}"></label>
+      ${bi("Titre", 'data-f="title"', p.title)}
       <label>Année<input data-f="year" value="${esc(p.year)}" inputmode="numeric"></label>
     </div>
     <label>Type de projet<select data-f="type">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${(p.type || "other") === k ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></label>
-    <label>Résumé (une phrase, affiché dans la liste)<input data-f="summary" value="${esc(p.summary)}"></label>
+    ${bi("Résumé (une phrase, affiché dans la liste)", 'data-f="summary"', p.summary)}
     <label class="check"><input type="checkbox" data-f="ongoing" ${p.ongoing ? "checked" : ""}>Projet en cours</label>
     ${typeFields(p)}
     <label>Mots-clés (séparés par des virgules)<input data-f="tags" value="${esc((p.tags || []).join(", "))}"></label>
@@ -231,10 +233,11 @@ function renderEditor() {
 
 function typeFields(p) {
   const t = TYPES[p.type] || TYPES.other, det = p.details || {};
-  const facts = t.facts.map(f => `<label>${esc(f.label)}<input data-d="${f.key}" value="${esc(det[f.key])}" placeholder="${esc(f.ph || "")}"></label>`).join("");
+  const facts = t.facts.map(f => bi(f.label, `data-d="${f.key}"`, det[f.key], false, 4, f.ph || "")).join("");
   const secs = t.sections.map(s => {
     const v = s.root ? p[s.key] : det[s.key], list = s.kind === "list";
-    return `<label>${esc(s.label)}${list ? " (une ligne = un point)" : ""}<textarea ${s.root ? `data-f="${s.key}"` : `data-d="${s.key}"`} ${list ? 'data-kind="list"' : ""} rows="${s.rows || (list ? 4 : 5)}" placeholder="${esc(s.ph || "")}">${esc(list ? [].concat(v || []).join("\n") : v)}</textarea></label>`;
+    const val = localized(v); const attr = s.root ? `data-f="${s.key}"` : `data-d="${s.key}"`; const rows=s.rows || (list?4:5);
+    return `<div><p class="hint">${esc(s.label)}${list ? " (une ligne = un point)" : ""}</p><div class="bi"><label><b>FR</b><textarea ${attr} data-lang="fr" ${list?'data-kind="list"':''} rows="${rows}" placeholder="${esc(s.ph || "")}">${esc(list?[].concat(val.fr||[]).join("\n"):val.fr)}</textarea></label><label><b>EN</b><textarea ${attr} data-lang="en" ${list?'data-kind="list"':''} rows="${rows}" placeholder="${esc(s.ph || "")}">${esc(list?[].concat(val.en||[]).join("\n"):val.en)}</textarea></label></div></div>`;
   }).join("");
   return (facts ? `<fieldset><legend>${esc(t.label)} : infos</legend><div class="grid2">${facts}</div></fieldset>` : "") + secs;
 }
@@ -250,18 +253,17 @@ const CVL = {
   about: { t: "À propos de moi (onglet à part sur le site)", n: "Ajouter un bloc", f: [["title", "Titre", "Ce que je recherche, ma façon de travailler, mon parcours…"], ["text", "Texte", "", "area"]] }
 };
 function cvField(attr, k, l, ph, kind, v) {
-  if (kind === "check") return `<label class="check"><input type="checkbox" ${attr} data-k="${k}" ${v ? "checked" : ""}>${l}</label>`;
-  if (kind === "area") return `<label style="grid-column:1/-1">${l}<textarea ${attr} data-k="${k}" rows="3">${esc(v)}</textarea></label>`;
-  if (kind === "list") return `<label>${l}<textarea ${attr} data-k="${k}" data-kind="list" rows="3">${esc([].concat(v || []).join("\n"))}</textarea></label>`;
-  return `<label>${l}<input ${attr} data-k="${k}" data-kind="${kind || ""}" value="${esc(kind === "csv" ? [].concat(v || []).join(", ") : v)}" placeholder="${esc(ph || "")}"></label>`;
+  if (kind === "check") return `<label class="check"><input type="checkbox" ${attr} data-k="${k}" data-kind="check" ${v ? "checked" : ""}>${l}</label>`;
+  const val=localized(v), area=kind === "area" || kind === "list"; const format=x=>kind==="list"?[].concat(x||[]).join("\n"):kind==="csv"?[].concat(x||[]).join(", "):x;
+  return `<div style="grid-column:1/-1"><p class="hint">${l}</p><div class="bi"><label><b>FR</b>${area?`<textarea ${attr} data-k="${k}" data-lang="fr" ${kind==="list"?'data-kind="list"':''} rows="3">${esc(format(val.fr))}</textarea>`:`<input ${attr} data-k="${k}" data-lang="fr" data-kind="${kind||''}" value="${esc(format(val.fr))}" placeholder="${esc(ph||'')}">`}</label><label><b>EN</b>${area?`<textarea ${attr} data-k="${k}" data-lang="en" ${kind==="list"?'data-kind="list"':''} rows="3">${esc(format(val.en))}</textarea>`:`<input ${attr} data-k="${k}" data-lang="en" data-kind="${kind||''}" value="${esc(format(val.en))}" placeholder="${esc(ph||'')}">`}</label></div></div>`;
 }
 function renderCV() {
   const c = data.cv;
   $("#editor").innerHTML = `
     <h2>CV</h2>
     <p class="hint">Le bouton « CV » est toujours visible sur le site. Les onglets Expérience, Formation et Compétences se remplissent avec ce qui est saisi ici. Les dates peuvent s'écrire « 2024 » ou « Septembre 2024 » : la frise chronologique les trie toute seule, du plus récent au plus ancien.</p>
-    <label>Intitulé<input data-c="headline" value="${esc(c.headline)}" placeholder="Développeur de jeux, étudiant en…"></label>
-    <label>Résumé<textarea data-c="summary" rows="4">${esc(c.summary)}</textarea></label>
+    ${bi("Intitulé", 'data-c="headline"', c.headline, false, 4, "Développeur de jeux…")}
+    ${bi("Résumé", 'data-c="summary"', c.summary, true, 4)}
     <fieldset>
       <legend>CV en PDF (bouton « Télécharger le CV » du site)</legend>
       <p class="hint">${c.pdf ? "Fichier actuel : <b>" + esc(c.pdf) + "</b>. Il est envoyé au dépôt à la publication." : "Aucun fichier choisi : le bouton de téléchargement n'apparaît pas sur le site."}</p>
@@ -336,9 +338,12 @@ document.querySelectorAll("[data-new]").forEach(b => b.addEventListener("click",
 $("#editor").addEventListener("input", e => {
   const t = e.target, d = t.dataset, v = t.type === "checkbox" ? t.checked : t.value;
   const conv = x => d.kind === "list" ? x.split("\n").map(s => s.trim()).filter(Boolean) : d.kind === "csv" ? x.split(",").map(s => s.trim()).filter(Boolean) : x;
-  if (d.d) { const p = cur(); if (!p) return; (p.details = p.details || {})[d.d] = d.kind === "list" ? conv(v) : v; }
-  else if (d.c) data.cv[d.c] = conv(v);
-  else if (d.l) data.cv[d.l][+d.i][d.k] = conv(v);
+  const value = d.kind === "list" ? conv(v) : d.kind === "csv" ? conv(v) : v;
+  const putLang=(obj,key)=>{obj[key]=obj[key] && typeof obj[key]==="object" && !Array.isArray(obj[key]) ? obj[key] : {fr:obj[key]??"",en:""}; obj[key][d.lang||"fr"]=value;};
+  if (d.d) { const p = cur(); if (!p) return; p.details=p.details||{}; putLang(p.details,d.d); }
+  else if (d.c) putLang(data.cv,d.c);
+  else if (d.l && d.kind === "check") data.cv[d.l][+d.i][d.k] = v;
+  else if (d.l) putLang(data.cv[d.l][+d.i],d.k);
   else return;
   markDirty();
 });
@@ -356,12 +361,13 @@ $("#editor").addEventListener("input", e => {
   const f = e.target.dataset.f; if (!f) return;
   const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
   if (view === "profile") {
-    data.profile[f] = f === "links"
-      ? v.split("\n").map(l => l.split("|").map(s => s.trim())).filter(a => a[0] && a[1]).map(([label, url]) => ({ label, url }))
-      : v;
+    if (f === "links") data.profile[f] = v.split("\n").map(l => l.split("|").map(s => s.trim())).filter(a => a[0] && a[1]).map(([label, url]) => ({ label, url }));
+    else { data.profile[f]=localized(data.profile[f]); data.profile[f][e.target.dataset.lang||"fr"]=v; }
   } else {
     const p = cur();
-    p[f] = f === "tags" ? v.split(",").map(s => s.trim()).filter(Boolean) : v;
+    if (f === "tags") p[f]=v.split(",").map(s=>s.trim()).filter(Boolean);
+    else if (["year","type","ongoing","link","repo"].includes(f)) p[f]=v;
+    else { p[f]=localized(p[f]); p[f][e.target.dataset.lang||"fr"]=v; }
     if (f === "title") renderSide();
   }
   markDirty();

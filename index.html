@@ -20,7 +20,7 @@
       <button role="tab" id="tab-projects" data-view="projects" aria-selected="true" aria-controls="view-projects">Projets</button>
       <button role="tab" id="tab-cv" data-view="cv" aria-selected="false" aria-controls="view-cv">CV</button>
     </div>
-    <div class="header-end"><a class="btn btn-sm" href="admin.html">Admin</a></div>
+    <div class="header-end"><button class="btn btn-sm" id="lang-toggle" type="button">EN</button><a class="btn btn-sm" href="admin.html" id="admin-link">Admin</a></div>
   </div>
 </header>
 
@@ -82,7 +82,7 @@ const ICON = {
   dl: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>',
   x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
 };
-const live = '<span class="pill live"><i></i>en cours</span>';
+const live = () => `<span class="pill live"><i></i>${ui("ongoing")}</span>`;
 
 /* types de projets (schema.js) */
 const TYPES = (window.SCHEMA || {}).types || {};
@@ -93,6 +93,12 @@ const def = p => TYPES[typeOf(p)] || OTHER;
 const CV_TABS = ["experience", "education", "skills", "interests", "about"];
 let data = { profile: {}, projects: [], cv: {} };
 let activeTag = null, activeType = null, view = "projects", cvTab = "experience";
+let lang = localStorage.getItem("portfolio-lang") === "en" ? "en" : "fr";
+const tr = v => v && typeof v === "object" && !Array.isArray(v) ? (v[lang] || v.fr || v.en || "") : (v ?? "");
+const UI = { fr:{projects:"Projets",all:"Tout",empty:"Aucun projet pour l'instant.",filterEmpty:"Aucun projet pour ce filtre.",experience:"Expérience",education:"Formation",skills:"Compétences",interests:"Centres d'intérêt",shortInterests:"Intérêts",about:"À propos",download:"Télécharger le CV",nothing:"Rien à afficher pour l'instant.",ongoing:"en cours"}, en:{projects:"Projects",all:"All",empty:"No projects yet.",filterEmpty:"No projects match this filter.",experience:"Experience",education:"Education",skills:"Skills",interests:"Interests",shortInterests:"Interests",about:"About",download:"Download CV",nothing:"Nothing to display yet.",ongoing:"ongoing"} };
+const ui = k => UI[lang][k] || k;
+function setLanguage(next){lang=next;localStorage.setItem("portfolio-lang",lang);document.documentElement.lang=lang;$("#lang-toggle").textContent=lang==="fr"?"EN":"FR";$("#tab-projects").textContent=ui("projects");$("#tab-cv").textContent="CV";$("#admin-link").textContent="Admin";$("#ctab-experience").childNodes[0].textContent=ui("experience")+" ";$("#ctab-education").childNodes[0].textContent=ui("education")+" ";$("#ctab-skills").childNodes[0].textContent=ui("skills")+" ";$("#ctab-interests .lbl-full").textContent=ui("interests");$("#ctab-interests .lbl-short").textContent=ui("shortInterests");$("#ctab-about").childNodes[0].textContent=ui("about")+" ";renderProfile();renderCV();renderFilters();renderList();}
+
 
 /* ---------- chargement ---------- */
 async function load() {
@@ -106,10 +112,7 @@ async function load() {
   }
   data.projects = (data.projects || []).slice().sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
   data.cv = data.cv || {};
-  renderProfile();
-  renderCV();
-  renderFilters();
-  renderList();
+  setLanguage(lang);
   route();
 }
 
@@ -129,16 +132,16 @@ function route() {
 
 function renderProfile() {
   const p = data.profile || {};
-  if (p.name) {
-    $("#name").textContent = p.name;
-    $("#mono").textContent = p.name.trim().charAt(0).toUpperCase() || "P";
-    document.title = p.name;
-    $("#copy").textContent = "© " + new Date().getFullYear() + " " + p.name;
+  if (tr(p.name)) {
+    $("#name").textContent = tr(p.name);
+    $("#mono").textContent = String(tr(p.name)).trim().charAt(0).toUpperCase() || "P";
+    document.title = tr(p.name);
+    $("#copy").textContent = "© " + new Date().getFullYear() + " " + tr(p.name);
   }
-  $("#eyebrow").textContent = (data.cv && data.cv.headline) || "";
-  $("#tagline").textContent = p.tagline || "";
-  $("#bio").innerHTML = paras(p.bio);
-  $("#contact").innerHTML = (p.links || []).map(l => `<li><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`).join("");
+  $("#eyebrow").textContent = tr(data.cv && data.cv.headline) || "";
+  $("#tagline").textContent = tr(p.tagline) || "";
+  $("#bio").innerHTML = paras(tr(p.bio));
+  $("#contact").innerHTML = (p.links || []).map(l => `<li><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(tr(l.label))}</a></li>`).join("");
 }
 
 /* ---------- onglets ---------- */
@@ -171,12 +174,12 @@ window.addEventListener("resize", tabsHint);
 /* ---------- projets ---------- */
 function renderFilters() {
   const types = [...new Set(data.projects.map(typeOf))];
-  const tags = [...new Set(data.projects.flatMap(p => p.tags || []))].sort((a, b) => a.localeCompare(b, "fr"));
+  const tags = [...new Set(data.projects.flatMap(p => p.tags || []))].sort((a, b) => a.localeCompare(b, lang));
   const showTypes = types.length > 1;
   const nav = $("#filters");
   nav.hidden = !showTypes && tags.length < 2;
-  nav.innerHTML = `<button data-all aria-pressed="${!activeType && !activeTag}">Tout</button>`
-    + (showTypes ? types.map(t => `<button data-type="${esc(t)}" data-t="${esc(t)}" aria-pressed="${activeType === t}">${esc((TYPES[t] || OTHER).plural)}</button>`).join("") : "")
+  nav.innerHTML = `<button data-all aria-pressed="${!activeType && !activeTag}">${ui("all")}</button>`
+    + (showTypes ? types.map(t => `<button data-type="${esc(t)}" data-t="${esc(t)}" aria-pressed="${activeType === t}">${esc((lang === "en" ? ({game:"Games",app:"Apps",other:"Other"}[t] || "Other") : (TYPES[t] || OTHER).plural))}</button>`).join("") : "")
     + (showTypes && tags.length ? '<span class="sep" aria-hidden="true"></span>' : "")
     + tags.map(t => `<button data-tag="${esc(t)}" aria-pressed="${activeTag === t}">${esc(t)}</button>`).join("");
 }
@@ -186,13 +189,13 @@ const card = (p, i = 0) => {
   return `
     <article class="card reveal" data-t="${t}" style="--i:${i % 6}">
       <div class="card-media">
-        ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc((p.title || "?").trim()[0] || "?")}</span>`}
-        ${p.ongoing ? live : ""}
+        ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc((String(tr(p.title) || "?").trim()[0] || "?"))}</span>`}
+        ${p.ongoing ? live() : ""}
       </div>
       <div class="card-body">
         <p class="meta">${t !== "other" ? `<span class="kind" data-t="${t}">${esc(def(p).label.toLowerCase())}</span>` : ""}${p.year ? `<span>${esc(p.year)}</span>` : ""}</p>
-        <h3><a class="stretch" href="/projets/${esc(encodeURIComponent(p.id))}">${esc(p.title)}</a></h3>
-        ${p.summary ? `<p class="summary">${esc(p.summary)}</p>` : ""}
+        <h3><a class="stretch" href="/projets/${esc(encodeURIComponent(p.id))}">${esc(tr(p.title))}</a></h3>
+        ${p.summary ? `<p class="summary">${esc(tr(p.summary))}</p>` : ""}
         ${chips(p.tags || [])}
       </div>
     </article>`;
@@ -202,7 +205,7 @@ function renderList() {
   const items = data.projects.filter(p => (!activeTag || (p.tags || []).includes(activeTag)) && (!activeType || typeOf(p) === activeType));
   $("#list").innerHTML = items.length
     ? items.map(card).join("")
-    : `<p class="empty">${data.projects.length ? "Aucun projet pour ce filtre." : "Aucun projet pour l'instant. Ajoutez-en depuis la page admin."}</p>`;
+    : `<p class="empty">${data.projects.length ? ui("filterEmpty") : ui("empty")}</p>`;
   reveal();
 }
 
@@ -221,7 +224,7 @@ function reveal() {
 const MONTHS = ["janv", "f[ée]vr", "mars", "avr", "mai", "juin", "juil", "ao[uû]t", "sept", "oct", "nov", "d[ée]c"].map(m => new RegExp(m));
 /* « Septembre 2024 » ou « 2024 » -> nombre comparable (null si pas d'année) */
 const when = s => {
-  s = String(s || "").toLowerCase();
+  s = String(tr(s) || "").toLowerCase();
   const y = s.match(/(?:19|20)\d{2}/);
   if (!y) return null;
   const m = MONTHS.findIndex(re => re.test(s));
@@ -236,57 +239,57 @@ const byRecent = list => list.map((e, i) => [e, i]).sort(([a, i], [b, j]) => {
 }).map(([e]) => e);
 
 const dates = e => {
-  const s = (e.start || "").trim(), t = e.current ? "présent" : (e.end || "").trim();
+  const s = String(tr(e.start) || "").trim(), t = e.current ? (lang === "fr" ? "présent" : "present") : String(tr(e.end) || "").trim();
   return s && t ? `${s} — ${t}` : s || t;
 };
 const timeline = (list, head, org) => {
-  const items = list.filter(e => e[head] || e[org]);
-  if (!items.length) return '<div class="wrap"><p class="empty">Rien à afficher pour l\'instant.</p></div>';
+  const items = list.filter(e => tr(e[head]) || tr(e[org]));
+  if (!items.length) return `<div class="wrap"><p class="empty">${ui("nothing")}</p></div>`;
   /* de gauche à droite : du plus ancien au plus récent, en alternant haut / bas */
   const sorted = byRecent(items).reverse();
   /* position de chaque carte sur le dégradé : 0 % (le plus ancien) -> 100 % (le plus récent) */
   const pct = k => sorted.length > 1 ? Math.max(0, Math.min(100, Math.round(k / (sorted.length - 1) * 1000) / 10)) : 100;
   return `<div class="htl-scroll"><div class="htl" style="--n:${sorted.length}">${sorted.map((e, i) => {
-    const sub = [e[org], e.place].filter(Boolean).map(esc).join('<span class="sep">·</span>');
+    const sub = [tr(e[org]), tr(e.place)].filter(Boolean).map(esc).join('<span class="sep">·</span>');
     return `<article class="htl-card ${i % 2 ? "down" : "up"}${e.current ? " is-current" : ""}" style="grid-column:${i + 1};--k:${i};--t:${pct(i)}%;--tn:${pct(i + 1)}%;--tp:${pct(i - 1)}%">
       <span class="htl-dot" aria-hidden="true"></span>
       <div class="tl-when">${esc(dates(e))}</div>
-      <h3>${esc(e[head])}</h3>
+      <h3>${esc(tr(e[head]))}</h3>
       ${sub ? `<p class="tl-sub">${sub}</p>` : ""}
-      ${bullets(e.description)}
+      ${bullets(tr(e.description))}
     </article>`;
   }).join("")}</div></div>`;
 };
 
 function renderCV() {
   const c = data.cv || {};
-  const name = ((data.profile || {}).name || "").trim();
+  const name = String(tr((data.profile || {}).name) || "").trim();
   const pdf = c.pdf
-    ? `<a class="btn btn-primary" href="${esc(safeHref(c.pdf))}" download="${esc(name ? "CV - " + name + ".pdf" : "CV.pdf")}">${ICON.dl}Télécharger le CV</a>`
+    ? `<a class="btn btn-primary" href="${esc(safeHref(c.pdf))}" download="${esc(name ? "CV - " + name + ".pdf" : "CV.pdf")}">${ICON.dl}${ui("download")}</a>`
     : "";
-  $("#cv-head").innerHTML = (c.summary ? `<div class="prose">${paras(c.summary)}</div>` : "")
+  $("#cv-head").innerHTML = (c.summary ? `<div class="prose">${paras(tr(c.summary))}</div>` : "")
     + pdf;
   $("#cv-head").hidden = !c.summary && !pdf;
 
   const exp = c.experience || [], edu = c.education || [];
-  const skills = (c.skills || []).filter(g => g.label || (g.items || []).length);
-  const langs = (c.languages || []).filter(l => (l.name || "").trim());
-  const interests = (c.interests || []).map(x => typeof x === "string" ? { label: x } : x).filter(i => (i.label || "").trim());
+  const skills = (c.skills || []).filter(g => tr(g.label) || (tr(g.items || []) || []).length);
+  const langs = (c.languages || []).filter(l => String(tr(l.name) || "").trim());
+  const interests = (c.interests || []).map(x => typeof x === "string" ? { label: x } : x).filter(i => String(tr(i.label) || "").trim());
 
   $("#cv-experience").innerHTML = timeline(exp, "role", "org");
   $("#cv-education").innerHTML = timeline(edu, "degree", "school");
 
   const skillsHtml = (skills.length ? `<div class="skills">${skills.map(g => `
-      <div class="skill-card"><h3>${esc(g.label)}</h3>${chips(g.items || [])}</div>`).join("")}</div>` : "")
-    + (langs.length ? `<h3 class="h-sub">Langues</h3><ul class="langs">${langs.map(l => `<li><span>${esc(l.name.trim())}</span>${l.level ? `<span class="lvl">${esc(l.level)}</span>` : ""}</li>`).join("")}</ul>` : "");
-  $("#cv-skills").innerHTML = skillsHtml || '<p class="empty">Rien à afficher pour l\'instant.</p>';
+      <div class="skill-card"><h3>${esc(tr(g.label))}</h3>${chips(csv(tr(g.items || [])))}</div>`).join("")}</div>` : "")
+    + (langs.length ? `<h3 class="h-sub">${lang === "fr" ? "Langues" : "Languages"}</h3><ul class="langs">${langs.map(l => `<li><span>${esc(String(tr(l.name)).trim())}</span>${l.level ? `<span class="lvl">${esc(tr(l.level))}</span>` : ""}</li>`).join("")}</ul>` : "");
+  $("#cv-skills").innerHTML = skillsHtml || `<p class="empty">${ui("nothing")}</p>`;
     $("#cv-interests").innerHTML = interests.length
-    ? `<div class="skills">${interests.map(i => `<div class="skill-card"><h3>${esc(i.label)}</h3>${i.description ? `<div class="prose">${paras(i.description)}</div>` : ""}</div>`).join("")}</div>`
-    : '<p class="empty">Rien à afficher pour l\'instant.</p>';
-  const about = (c.about || []).filter(b => (b.title || "").trim() || (b.text || "").trim());
+    ? `<div class="skills">${interests.map(i => `<div class="skill-card"><h3>${esc(tr(i.label))}</h3>${i.description ? `<div class="prose">${paras(tr(i.description))}</div>` : ""}</div>`).join("")}</div>`
+    : `<p class="empty">${ui("nothing")}</p>`;
+  const about = (c.about || []).filter(b => String(tr(b.title) || "").trim() || String(tr(b.text) || "").trim());
   $("#cv-about").innerHTML = about.length
-    ? `<div class="skills">${about.map(b => `<div class="skill-card">${b.title ? `<h3>${esc(b.title)}</h3>` : ""}<div class="prose">${paras(b.text)}</div></div>`).join("")}</div>`
-    : '<p class="empty">Rien à afficher pour l\'instant.</p>';
+    ? `<div class="skills">${about.map(b => `<div class="skill-card">${tr(b.title) ? `<h3>${esc(tr(b.title))}</h3>` : ""}<div class="prose">${paras(tr(b.text))}</div></div>`).join("")}</div>`
+    : `<p class="empty">${ui("nothing")}</p>`;
 
   $("#count-experience").textContent = exp.length || "";
   $("#count-education").textContent = edu.length || "";
@@ -297,6 +300,7 @@ function renderCV() {
 }
 
 /* ---------- événements ---------- */
+$("#lang-toggle").addEventListener("click", () => setLanguage(lang === "fr" ? "en" : "fr"));
 $$("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 $$("[data-cv]").forEach(b => b.addEventListener("click", () => setCvTab(b.dataset.cv)));
 document.addEventListener("keydown", e => {

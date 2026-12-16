@@ -21,7 +21,7 @@
       <a href="/" id="nav-projects">Projets</a>
       <a href="/#cv/experience">CV</a>
     </nav>
-    <div class="header-end"><a class="btn btn-sm" href="/admin.html">Admin</a></div>
+    <div class="header-end"><button class="btn btn-sm" id="lang-toggle" type="button">EN</button><a class="btn btn-sm" href="/admin.html" id="admin-link">Admin</a></div>
   </div>
 </header>
 
@@ -37,6 +37,9 @@
 <script src="/schema.js?v=20261024"></script>
 <script>
 const $ = s => document.querySelector(s);
+let lang = localStorage.getItem("portfolio-lang") === "en" ? "en" : "fr";
+const tr = v => v && typeof v === "object" && !Array.isArray(v) ? (v[lang] || v.fr || v.en || "") : (v ?? "");
+const TX={fr:{projects:"Projets",back:"Tous les projets",gallery:"Galerie",view:"Voir le projet",repo:"Code source",video:"Voir la vidéo",ongoing:"en cours",done:"terminé"},en:{projects:"Projects",back:"All projects",gallery:"Gallery",view:"View project",repo:"Source code",video:"Watch video",ongoing:"ongoing",done:"completed"}}; const ui=k=>TX[lang][k]||k;
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl = u => /^(https?:|mailto:)/i.test(u || "") ? u : "#";
@@ -45,18 +48,19 @@ const bullets = a => { const l = (Array.isArray(a) ? a : String(a || "").split("
 const csv = s => (Array.isArray(s) ? s : String(s || "").split(",")).map(x => String(x).trim()).filter(Boolean);
 const chips = a => a.length ? `<ul class="chips">${a.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "";
 const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-const live = '<span class="pill live"><i></i>en cours</span>';
-const state = p => p.ongoing ? live : '<span class="pill">terminé</span>';
+const live = `<span class="pill live"><i></i>${ui("ongoing")}</span>`;
+const state = p => p.ongoing ? live : `<span class="pill">${ui("done")}</span>`;
 
 /* types de projets (schema.js) : les champs affichés viennent de là */
 const TYPES = (window.SCHEMA || {}).types || {};
 const OTHER = { label: "Projet", plural: "Autres", code: "projet", facts: [], sections: [{ key: "description", root: true, label: "Description", kind: "long" }] };
 const typeOf = p => TYPES[p.type] ? p.type : "other";
 const def = p => TYPES[typeOf(p)] || OTHER;
-const secVal = (p, s) => s.root ? p[s.key] : (p.details || {})[s.key];
+const secVal = (p, s) => tr(s.root ? p[s.key] : (p.details || {})[s.key]);
 const section = (p, s) => {
   const v = secVal(p, s), body = s.kind === "list" ? bullets(v) : paras(v);
-  return body ? `<section class="sect${s.lead ? " lead" : ""}"><h2>${esc(s.label)}</h2><div class="prose">${body}</div></section>` : "";
+  const labels={pitch:"Pitch",description:lang==="en"?"World and story":"Univers et histoire",mechanics:lang==="en"?"Gameplay and mechanics":"Gameplay et mécaniques",contribution:lang==="en"?"My contribution":"Ce que j'ai développé",tech:lang==="en"?"Technical implementation":"Réalisation technique",challenges:lang==="en"?"Challenges and lessons learned":"Difficultés et apprentissages",notes:lang==="en"?"Additional information":"Informations complémentaires",context:lang==="en"?"Context":"Contexte",problem:lang==="en"?"Problem":"Problématique",solution:lang==="en"?"Solution":"Solution",features:lang==="en"?"Features":"Fonctionnalités"};
+  return body ? `<section class="sect${s.lead ? " lead" : ""}"><h2>${esc(labels[s.key] || s.label)}</h2><div class="prose">${body}</div></section>` : "";
 };
 
 /* apparition progressive des images de la galerie (discrète) */
@@ -71,7 +75,7 @@ function reveal() {
 
 /* adresse d'un fichier : toujours depuis la racine du site, quelle que soit l'adresse de la page */
 const asset = u => /^(https?:|data:|blob:|\/)/i.test(u || "") ? u : "/" + String(u || "").replace(/^\.?\//, "");
-const back = '<a class="back" href="/"><span aria-hidden="true">←</span> Tous les projets</a>';
+const back = `<a class="back" href="/"><span aria-hidden="true">←</span> ${ui("back")}</a>`;
 
 (async () => {
   $("#lightbox .x").innerHTML = X;
@@ -84,7 +88,7 @@ const back = '<a class="back" href="/"><span aria-hidden="true">←</span> Tous 
     $("#main").innerHTML = '<div class="wrap"><p class="empty">Impossible de charger projects.json. Ouvrez le site via GitHub Pages ou un serveur local (pas en double-cliquant sur le fichier).</p></div>';
     return;
   }
-  const name = ((data.profile || {}).name || "").trim();
+  const name = String(tr((data.profile || {}).name) || "").trim();
   if (name) {
     $("#mono").textContent = name.charAt(0).toUpperCase();
     $("#copy").textContent = "© " + new Date().getFullYear() + " " + name;
@@ -94,6 +98,7 @@ const back = '<a class="back" href="/"><span aria-hidden="true">←</span> Tous 
   if (/^\/projets\/?$/.test(location.pathname)) { location.replace("/"); return; }
   const m = location.pathname.match(/^\/projets\/([^\/]+)\/?$/);
   const id = m ? decodeURIComponent(m[1]) : null;
+  document.documentElement.lang=lang; $("#lang-toggle").textContent=lang==="fr"?"EN":"FR"; $("#lang-toggle").onclick=()=>{localStorage.setItem("portfolio-lang",lang==="fr"?"en":"fr");location.reload();}; $("#admin-link").textContent="Admin"; $("#nav-projects").textContent=ui("projects");
   const p = id && (data.projects || []).find(x => x.id === id || x.id.toLowerCase() === id.toLowerCase());
   if (!p) {
     const isProject = !!m;
@@ -102,27 +107,27 @@ const back = '<a class="back" href="/"><span aria-hidden="true">←</span> Tous 
     return;
   }
   $("#nav-projects").setAttribute("aria-current", "page");
-  document.title = p.title + (name ? " · " + name : "");
+  document.title = tr(p.title) + (name ? " · " + name : "");
   const meta = document.querySelector('meta[name="description"]');
-  if (meta && p.summary) meta.setAttribute("content", p.summary);
+  if (meta && tr(p.summary)) meta.setAttribute("content", tr(p.summary));
 
   const d = def(p), det = p.details || {}, imgs = p.images || [], t = typeOf(p);
 
   /* boutons : projet, code source, vidéo (seulement ceux qui sont renseignés) */
-  const video = String(det.video || "").trim();
+  const video = String(tr(det.video) || "").trim();
   const links = [
-    p.link && ["Voir le projet", p.link, true],
-    p.repo && ["Code source", p.repo, false],
-    video && ["Voir la vidéo", video, false]
+    p.link && [ui("view"), p.link, true],
+    p.repo && [ui("repo"), p.repo, false],
+    video && [ui("video"), video, false]
   ].filter(Boolean).filter(([, u]) => safeUrl(u) !== "#")
     .map(([l, u, main]) => `<a class="btn${main ? " btn-primary" : ""}" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${l}</a>`).join("");
 
   /* infos clés : seulement celles qui sont renseignées, en pastilles qui passent à la ligne */
   const facts = [];
   d.facts.filter(f => f.key !== "video").forEach(f => {
-    const raw = det[f.key];
+    const raw = tr(det[f.key]);
     const s = Array.isArray(raw) ? raw.join(", ") : String(raw ?? "").trim();
-    if (s) facts.push([f.label, f.list ? csv(s).join(" · ") : s]);
+    if (s) facts.push([lang === "en" ? ({engine:"Engine",genre:"Genre",platforms:"Platforms",mode:"Game mode",role:"My role",team:"Team",duration:"Duration"}[f.key] || f.label) : f.label, f.list ? csv(s).join(" · ") : s]);
   });
   const factsHtml = facts.length ? `<ul class="facts">${facts.map(([k, v]) => `<li class="fact"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></li>`).join("")}</ul>` : "";
   const tagsHtml = (p.tags || []).length ? chips(p.tags) : "";
@@ -134,8 +139,8 @@ const back = '<a class="back" href="/"><span aria-hidden="true">←</span> Tous 
 
   /* galerie : toutes les images, la première en grand */
   const gallery = imgs.length
-    ? `<section class="gallery"${imgs.length > 1 ? ' aria-labelledby="gal-title"' : ' aria-label="Image du projet"'}>${imgs.length > 1 ? '<h2 id="gal-title">Galerie</h2>' : ""}<div class="gallery-grid">${imgs.map((s, i) =>
-        `<button class="shot reveal" style="--i:${i % 4}" data-src="${esc(asset(s))}" aria-label="Agrandir l'image ${i + 1}"><img src="${esc(asset(s))}" alt="Image ${i + 1} du projet ${esc(p.title)}" loading="lazy"></button>`).join("")}</div></section>`
+    ? `<section class="gallery"${imgs.length > 1 ? ' aria-labelledby="gal-title"' : ' aria-label="Image du projet"'}>${imgs.length > 1 ? `<h2 id="gal-title">${ui("gallery")}</h2>` : ""}<div class="gallery-grid">${imgs.map((s, i) =>
+        `<button class="shot reveal" style="--i:${i % 4}" data-src="${esc(asset(s))}" aria-label="Agrandir l'image ${i + 1}"><img src="${esc(asset(s))}" alt="Image ${i + 1} du projet ${esc(tr(p.title))}" loading="lazy"></button>`).join("")}</div></section>`
     : "";
 
   $("#main").innerHTML = `
@@ -144,9 +149,9 @@ const back = '<a class="back" href="/"><span aria-hidden="true">←</span> Tous 
       <div class="wrap">
         ${back}
         <header class="proj-head">
-          <p class="meta rise">${t !== "other" ? `<span class="kind">${esc(d.label.toLowerCase())}</span>` : ""}${p.year ? `<span>${esc(p.year)}</span>` : ""}${state(p)}</p>
-          <h1 class="rise" style="--d:1">${esc(p.title)}</h1>
-          ${p.summary ? `<p class="proj-summary rise" style="--d:2">${esc(p.summary)}</p>` : ""}
+          <p class="meta rise">${t !== "other" ? `<span class="kind">${esc(lang === "en" ? ({game:"game",app:"app",other:"project"}[t] || "project") : d.label.toLowerCase())}</span>` : ""}${p.year ? `<span>${esc(p.year)}</span>` : ""}${state(p)}</p>
+          <h1 class="rise" style="--d:1">${esc(tr(p.title))}</h1>
+          ${p.summary ? `<p class="proj-summary rise" style="--d:2">${esc(tr(p.summary))}</p>` : ""}
           ${links ? `<div class="proj-actions rise" style="--d:3">${links}</div>` : ""}
         </header>
       </div>
