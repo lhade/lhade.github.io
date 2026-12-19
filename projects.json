@@ -3,9 +3,12 @@
     "name": "Killian",
     "tagline": {
       "fr": "Projets, expériences et travaux en cours.",
-      "en": "ENGLISH WIP"
+      "en": "Projects, experiences and my works in progress"
     },
-    "bio": "Développeur vivant à Lyon",
+    "bio": {
+      "fr": "Développeur vivant à Lyon",
+      "en": "Developer living in Lyon"
+    },
     "links": [
       {
         "label": "GitHub",
@@ -18,6 +21,69 @@
     ]
   },
   "projects": [
+    {
+      "id": "nightcall",
+      "title": "NightCall",
+      "type": "game",
+      "year": "2026",
+      "summary": {
+        "fr": "FPS réaliste, stratégique et immersif",
+        "en": ""
+      },
+      "description": "",
+      "details": {
+        "engine": {
+          "fr": "Unity",
+          "en": ""
+        },
+        "platforms": {
+          "fr": "PC",
+          "en": ""
+        },
+        "duration": {
+          "fr": "10 jours",
+          "en": ""
+        },
+        "genre": {
+          "fr": "FPS",
+          "en": ""
+        },
+        "mode": {
+          "fr": "Solo",
+          "en": ""
+        },
+        "team": {
+          "fr": "Trinomes",
+          "en": "group of 3"
+        },
+        "mechanics": {
+          "fr": [
+            "Murs destructibles",
+            "Visée stratégique",
+            "3 armes",
+            "Sandevistan (ralenti du temps)",
+            "Patrouilles et cover des ennemis"
+          ],
+          "en": ""
+        },
+        "video": {
+          "fr": "10 days",
+          "en": ""
+        }
+      },
+      "tags": [
+        "c#",
+        "Unity"
+      ],
+      "ongoing": false,
+      "link": "",
+      "repo": "",
+      "images": [
+        "images/nightcall-mxtsxzbs257.jpg",
+        "images/nightcall-mxtsuqpcj8x.jpg",
+        "images/nightcall-mxtsvxse1lc.jpg"
+      ]
+    },
     {
       "id": "disco-dummy-unpaid",
       "title": "Disco Dummy Unpaid",
