@@ -171,7 +171,7 @@
         "Procédural",
         "Unity"
       ],
-      "ongoing": true,
+      "ongoing": false,
       "link": "",
       "repo": "",
       "images": [
@@ -306,7 +306,10 @@
         "role": "Employé polyvalent à mi-temps",
         "current": true,
         "org": "POKAWA ",
-        "place": "Confluence",
+        "place": {
+          "fr": "Confluence, Cours Vitton",
+          "en": ""
+        },
         "start": "Juillet 2026",
         "description": [
           "Travail à mi-temps pour vivre durant mes études",
